@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Placar Semanal de Vendas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f4f8; color: #1a1a2e; min-height: 100vh; padding: 16px; }
+  .container { max-width: 720px; margin: 0 auto; }
+  .top-header { background: #1a1a2e; border-radius: 16px; padding: 24px 24px 20px; margin-bottom: 16px; }
+  .top-header h1 { font-size: 22px; font-weight: 700; color: #fff; letter-spacing: .5px; }
+  .top-header p { font-size: 13px; color: #8892b0; margin-top: 4px; }
+  .week-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .week-row label { font-size: 13px; color: #64ffda; font-weight: 500; }
+  .week-row select { font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid #2a2a4a; background: #0f3460; color: #fff; }
+  .store-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { padding: 8px 18px; border-radius: 20px; border: 1.5px solid #d0d0e0; background: #fff; font-size: 13px; color: #555; cursor: pointer; font-weight: 500; transition: all .15s; }
+  .tab.active-u { background: #0f3460; color: #64ffda; border-color: #0f3460; }
+  .tab.active-c { background: #1a472a; color: #95d5b2; border-color: #1a472a; }
+  .tab.active-s { background: #7c2d00; color: #ffddd2; border-color: #7c2d00; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .metric-card { background: #fff; border-radius: 12px; padding: 14px 16px; border: 1px solid #e8e8f0; }
+  .metric-card .label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+  .metric-card .value { font-size: 18px; font-weight: 700; color: #1a1a2e; }
+  .metric-card .sub { font-size: 11px; color: #aaa; margin-top: 3px; }
+  .card { background: #fff; border-radius: 14px; border: 1px solid #e8e8f0; overflow: hidden; margin-bottom: 14px; }
+  .card-title { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .8px; padding: 14px 16px 0; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; color: #aaa; text-align: left; padding: 8px 14px; border-bottom: 1px solid #f0f0f6; font-weight: 400; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f5f5fa; font-size: 13px; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .rank { font-size: 15px; font-weight: 700; display: inline-block; width: 26px; text-align: center; }
+  .r1 { color: #B8860B; }
+  .r2 { color: #888; }
+  .r3 { color: #8B4513; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .av-b { background: #e0eeff; color: #185FA5; }
+  .av-g { background: #e6f4e6; color: #3B6D11; }
+  .av-r { background: #fde8e8; color: #A32D2D; }
+  .name-cell { display: flex; align-items: center; gap: 8px; }
+  .progress-bar { height: 6px; background: #f0f0f0; border-radius: 4px; overflow: hidden; width: 80px; }
+  .progress-fill { height: 100%; border-radius: 4px; }
+  .pf-g { background: #639922; }
+  .pf-a { background: #BA7517; }
+  .pf-r { background: #E24B4A; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+  .b-ok { background: #e6f4e6; color: #3B6D11; }
+  .b-warn { background: #fef3e2; color: #854F0B; }
+  .b-danger { background: #fde8e8; color: #A32D2D; }
+  .b-info { background: #e0eeff; color: #185FA5; }
+  .add-section { background: #fff; border-radius: 14px; padding: 16px; border: 1px solid #e8e8f0; margin-bottom: 14px; }
+  .add-section .sec-title { font-size: 12px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+  .add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-row input, .add-row select { font-size: 13px; padding: 8px 12px; border: 1.5px solid #e0e0e8; border-radius: 8px; outline: none; background: #fafafa; color: #1a1a2e; }
+  .add-row input { flex: 1; min-width: 120px; }
+  .add-row button { padding: 8px 16px; font-size: 13px; font-weight: 600; border-radius: 8px; border: none; background: #1a1a2e; color: #fff; cursor: pointer; }
+  .add-row button:hover { background: #0f3460; }
+  .msg { font-size: 12px; color: #639922; margin-top: 8px; min-height: 16px; }
+  .footer-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .footer-btns button { padding: 8px 16px; font-size: 13px; border: 1.5px solid #d0d0e0; border-radius: 8px; background: #fff; color: #555; cursor: pointer; font-weight: 500; }
+  .footer-btns button:hover { background: #f4f4f8; }
+  .metas-section { background: #fff; border-radius: 14px; border: 1px solid #e8e8f0; margin-bottom: 14px; overflow: hidden; }
+  .metas-header { padding: 14px 16px 0; }
+  .metas-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 0; }
+  .meta-col { text-align: center; padding: 10px 4px; border-right: 1px solid #f0f0f6; }
+  .meta-col:last-child { border-right: none; }
+  .meta-col .m-label { font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+  .meta-col .m-pct { font-size: 11px; color: #aaa; margin-bottom: 6px; }
+  .meta-col .m-loja { font-size: 12px; font-weight: 700; color: #1a1a2e; }
+  .meta-col .m-ind { font-size: 11px; color: #639922; margin-top: 2px; }
+  .meta-col.best { background: #f0fdf4; }
+  .meta-col.best .m-label { color: #3B6D11; }
+  .meta-col.best .m-loja { color: #3B6D11; }
+  @media(max-width:500px){
+    .summary-grid{grid-template-columns:1fr 1fr;}
+    .metas-grid{grid-template-columns:repeat(3,1fr);}
+    th:nth-child(5),td:nth-child(5){display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top-header">
+    <h1>Placar Semanal de Vendas</h1>
+    <p>Ranking individual por loja — atualizado pela gestora</p>
+    <div class="week-row">
+      <label>Semana:</label>
+      <select id="weekSel" onchange="render()">
+        <option value="1">Semana 1</option>
+        <option value="2">Semana 2</option>
+        <option value="3">Semana 3</option>
+        <option value="4" selected>Semana 4</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="store-tabs" id="tabs"></div>
+
+  <div class="summary-grid" id="summary"></div>
+
+  <div class="metas-section">
+    <div class="metas-header">
+      <div class="card-title" style="padding:0;margin-bottom:10px;">Tabela de metas — loja e individual</div>
+    </div>
+    <div class="metas-grid" id="metasGrid"></div>
+    <div style="padding:8px 16px 12px;font-size:11px;color:#aaa;">Individual = meta mensal ÷ nº de vendedores</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ranking da semana</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px;">#</th>
+          <th>Vendedor</th>
+          <th style="text-align:right;">Vendas</th>
+          <th style="text-align:right;">Meta %</th>
+          <th>Progresso</th>
+          <th style="text-align:center;">Status</th>
+        </tr>
+      </thead>
+      <tbody id="rankBody"></tbody>
+    </table>
+  </div>
+
+  <div class="add-section">
+    <div class="sec-title">Registrar venda da semana</div>
+    <div class="add-row">
+      <input type="text" id="inName" placeholder="Nome do vendedor" />
+      <select id="inStore">
+        <option value="uruguai">Uruguai</option>
+        <option value="campo">Campo Grande</option>
+        <option value="saens">Saens Pena</option>
+      </select>
+      <input type="number" id="inVal" placeholder="Valor R$" min="0" step="100" style="max-width:130px;" />
+      <button onclick="addSale()">+ Adicionar</button>
+    </div>
+    <div class="msg" id="addMsg"></div>
+  </div>
+
+  <div class="footer-btns">
+    <button onclick="resetData()">Resetar dados</button>
+    <button onclick="exportCSV()">Exportar CSV</button>
+  </div>
+
+</div>
+<script>
+const STORES = {
+  uruguai: { name:'Uruguai', color:'active-u', metas:[152560,172393,178495,181546,183072,184598], pcts:['0%','+13%','+17%','+19%','+20%','+21%'], vendedores:4 },
+  campo:   { name:'Campo Grande', color:'active-c', metas:[58961,66626,70287,72316,73424,74380], pcts:['0%','+13%','+17%','+19%','+20%','+21%'], vendedores:3 },
+  saens:   { name:'Saens Pena', color:'active-s', metas:[73229,82749,87296,89815,91192,92379], pcts:['0%','+13%','+17%','+19%','+20%','+21%'], vendedores:3 }
+};
+
+const IND = {
+  uruguai:[38140,43098,44624,45387,45768,46149],
+  campo:[19654,22209,23429,24105,24475,24793],
+  saens:[36615,41375,43648,44908,45596,46190]
+};
+// Uruguai: 4 vendedores | Campo Grande: 3 vendedores | Saens Pena: 2 vendedores
+// Saens Pena individual = meta loja ÷ 2
+// 73229÷2=36615 | 82749÷2=41375 | 87296÷2=43648 | 89815÷2=44908 | 91192÷2=45596 | 92379÷2=46190
+
+let activeStore = 'uruguai';
+
+let data = {
+  uruguai:{
+    1:[{n:'Ana Lima',v:11200},{n:'Carlos Mota',v:9800},{n:'Bianca Souza',v:13100},{n:'Diego Reis',v:10500}],
+    2:[{n:'Ana Lima',v:12000},{n:'Carlos Mota',v:11300},{n:'Bianca Souza',v:9900},{n:'Diego Reis',v:13800}],
+    3:[{n:'Ana Lima',v:9500},{n:'Carlos Mota',v:12700},{n:'Bianca Souza',v:11000},{n:'Diego Reis',v:10200}],
+    4:[{n:'Ana Lima',v:14200},{n:'Carlos Mota',v:10100},{n:'Bianca Souza',v:12800},{n:'Diego Reis',v:11600}]
+  },
+  campo:{
+    1:[{n:'Fernanda Cruz',v:5800},{n:'Marcos Nunes',v:6200},{n:'Tatiane Alves',v:5100}],
+    2:[{n:'Fernanda Cruz',v:6500},{n:'Marcos Nunes',v:5700},{n:'Tatiane Alves',v:6900}],
+    3:[{n:'Fernanda Cruz',v:7100},{n:'Marcos Nunes',v:6300},{n:'Tatiane Alves',v:5500}],
+    4:[{n:'Fernanda Cruz',v:6800},{n:'Marcos Nunes',v:7400},{n:'Tatiane Alves',v:6100}]
+  },
+  saens:{
+    1:[{n:'Roberto Gomes',v:18200},{n:'Juliana Pinto',v:20500}],
+    2:[{n:'Roberto Gomes',v:21100},{n:'Juliana Pinto',v:19300}],
+    3:[{n:'Roberto Gomes',v:19600},{n:'Juliana Pinto',v:22200}],
+    4:[{n:'Roberto Gomes',v:22800},{n:'Juliana Pinto',v:21600}]
+  }
+};
+
+function fmt(n){return n.toLocaleString('pt-BR');}
+function initials(name){return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();}
+function getWeek(){return parseInt(document.getElementById('weekSel').value);}
+function getMetaInd(store){return Math.round(IND[store][0]/4);}
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = Object.entries(STORES).map(([k,v])=>
+    `<div class="tab${k===activeStore?' '+v.color:''}" onclick="activeStore='${k}';render()">${v.name}</div>`
+  ).join('');
+}
+
+function renderSummary(week){
+  const rows = data[activeStore][week]||[];
+  const metaInd = getMetaInd(activeStore);
+  const total = rows.reduce((a,r)=>a+r.v,0);
+  const metaLoja = Math.round(STORES[activeStore].metas[0]/4);
+  const pctLoja = Math.round(total/metaLoja*100);
+  const acima = rows.filter(r=>Math.round(r.v/metaInd*100)>=100).length;
+  document.getElementById('summary').innerHTML = `
+    <div class="metric-card"><div class="label">Total da loja</div><div class="value">R$ ${fmt(total)}</div><div class="sub">${pctLoja}% da meta semanal</div></div>
+    <div class="metric-card"><div class="label">Meta ind. semana</div><div class="value">R$ ${fmt(metaInd)}</div><div class="sub">Meta 1 mensal ÷ 4</div></div>
+    <div class="metric-card"><div class="label">Bateram a meta</div><div class="value">${acima} / ${rows.length}</div><div class="sub">${acima===rows.length&&rows.length>0?'Equipe completa!':acima+' vendedor(es)'}</div></div>
+  `;
+}
+
+function renderMetas(){
+  const s = STORES[activeStore];
+  const ind = IND[activeStore];
+  document.getElementById('metasGrid').innerHTML = s.metas.map((m,i)=>`
+    <div class="meta-col${i===5?' best':''}">
+      <div class="m-label">Meta ${i+1}</div>
+      <div class="m-pct">${s.pcts[i]}</div>
+      <div class="m-loja">R$ ${fmt(m)}</div>
+      <div class="m-ind">Ind: R$ ${fmt(ind[i])}</div>
+    </div>`).join('');
+}
+
+function renderRanking(week){
+  const rows = [...(data[activeStore][week]||[])].sort((a,b)=>b.v-a.v);
+  const metaInd = getMetaInd(activeStore);
+  document.getElementById('rankBody').innerHTML = rows.length===0
+    ? `<tr><td colspan="6" style="text-align:center;color:#aaa;padding:24px;">Nenhuma venda registrada para esta semana.</td></tr>`
+    : rows.map((r,i)=>{
+        const pct = Math.round(r.v/metaInd*100);
+        const label = pct>=100?'Na meta':pct>=80?'Quase':pct>=60?'Em risco':'Abaixo';
+        const bcls = pct>=100?'b-ok':pct>=80?'b-info':pct>=60?'b-warn':'b-danger';
+        const avcls = pct>=100?'av-g':pct>=60?'av-b':'av-r';
+        const barcls = pct>=100?'pf-g':pct>=70?'pf-a':'pf-r';
+        const rankCls = i===0?'r1':i===1?'r2':i===2?'r3':'';
+        return `<tr>
+          <td><span class="rank ${rankCls}">${i+1}</span></td>
+          <td><div class="name-cell"><div class="avatar ${avcls}">${initials(r.n)}</div>${r.n}</div></td>
+          <td style="text-align:right;font-weight:700;">R$ ${fmt(r.v)}</td>
+          <td style="text-align:right;font-weight:600;">${pct}%</td>
+          <td><div class="progress-bar"><div class="progress-fill ${barcls}" style="width:${Math.min(pct,100)}%"></div></div></td>
+          <td style="text-align:center;"><span class="badge ${bcls}">${label}</span></td>
+        </tr>`;
+      }).join('');
+}
+
+function render(){
+  const w = getWeek();
+  renderTabs();
+  renderSummary(w);
+  renderMetas();
+  renderRanking(w);
+}
+
+function addSale(){
+  const name = document.getElementById('inName').value.trim();
+  const store = document.getElementById('inStore').value;
+  const val = parseFloat(document.getElementById('inVal').value);
+  const msg = document.getElementById('addMsg');
+  if(!name||!val||val<=0){msg.style.color='#E24B4A';msg.textContent='Preencha nome e valor corretamente.';return;}
+  const w = getWeek();
+  if(!data[store][w]) data[store][w]=[];
+  const existing = data[store][w].find(r=>r.n.toLowerCase()===name.toLowerCase());
+  if(existing){existing.v+=val;msg.style.color='#639922';msg.textContent=`Venda somada para ${name}!`;}
+  else{data[store][w].push({n:name,v:val});msg.style.color='#639922';msg.textContent=`${name} adicionado(a) ao ranking!`;}
+  activeStore=store;
+  render();
+  document.getElementById('inName').value='';
+  document.getElementById('inVal').value='';
+  setTimeout(()=>{msg.textContent='';},3000);
+}
+
+function resetData(){
+  if(confirm('Apagar todos os dados e começar do zero?')){
+    Object.keys(data).forEach(s=>{[1,2,3,4].forEach(w=>{data[s][w]=[];});});
+    render();
+  }
+}
+
+function exportCSV(){
+  const w = getWeek();
+  let csv = 'Loja,Vendedor,Vendas,Meta Ind Semana,% Atingido\n';
+  Object.entries(data).forEach(([sk,weeks])=>{
+    const rows = (weeks[w]||[]).sort((a,b)=>b.v-a.v);
+    const meta = getMetaInd(sk);
+    rows.forEach(r=>{
+      const pct = Math.round(r.v/meta*100);
+      csv += `${STORES[sk].name},${r.n},${r.v},${meta},${pct}%\n`;
+    });
+  });
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`placar_semana${w}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
